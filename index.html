@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Pakistan Sea Level Rise Viewer</title>
+<meta name="claude:search" content="Interactive satellite map of sea level rise exposure along the whole coast of Pakistan, from Jiwani to Sir Creek, by tehsil. A water level slider shows connected flooding, depth, low-lying land, mapping confidence, AR6 scenarios and exposed people, buildings, roads and facilities. Modelled on the layout of the NOAA Sea Level Rise Viewer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="vendor/maplibre-gl.css"><link rel="stylesheet" href="style.css"></head>
+<body>
+<p id="banner" hidden></p>
+<header id="top">
+  <div id="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#fff"/><path d="M3 22q5-5 10 0t10 0 10 0 5 0A19 19 0 0 1 3 22Z" fill="#1c74b8"/><path d="M6 29q5-4 9 0t10 0 9 0A19 19 0 0 1 6 29Z" fill="#0b2f5c"/><path d="M20 6v10m-4-5 4-5 4 5" fill="none" stroke="#d9480f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><h1 id="title">Pakistan Sea Level Rise Viewer</h1></div>
+  <div id="seek"><form id="find" role="search"><input id="q" type="search" autocomplete="off" placeholder="Enter a town or tehsil" aria-label="Search for a town, tehsil, facility or position" aria-controls="hits"><ul id="hits" hidden></ul></form>
+    <button id="home" class="ico" title="Show the whole coast" aria-label="Show the whole coast"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg></button></div>
+  <nav id="tools" aria-label="Map tools">
+    <button class="ico" data-pop="p-map" title="Background map and layers" aria-label="Background map and layers" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2ZM9 4v14m6-12v14"/></svg></button>
+    <button class="ico" data-pop="p-fade" title="Layer opacity" aria-label="Layer opacity" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg></button>
+    <button class="ico" id="legb" title="Legend" aria-label="Legend" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3 5h3v2H3ZM3 11h3v2H3ZM3 17h3v2H3Z"/></svg></button>
+    <button class="ico" id="print" title="Export a print-ready map" aria-label="Export a print-ready map"><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-4 5 5 5-5M4 16v5h16v-5"/></svg></button>
+    <button class="ico" id="share" title="Copy a link to this view" aria-label="Copy a link to this view"><svg viewBox="0 0 24 24"><path d="M21 3 3 11l6 3 3 7ZM9 14 21 3"/></svg></button>
+  </nav>
+  <div class="pop" id="p-map" hidden><h2>Background map</h2><div id="bases"></div><h2>Layers</h2><div id="toggles"></div><button id="swipeb" class="act" aria-pressed="false">Compare with present high tide</button></div>
+  <div class="pop" id="p-fade" hidden><label class="fade"><b>Water layer opacity</b><input id="fade" type="range" min="20" max="100" value="92"></label></div>
+</header>
+<main>
+<nav id="rail" role="tablist" aria-label="Views">
+  <button role="tab" data-tab="level" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11ZM9 14a3 3 0 0 0 3 3"/></svg>Sea Level Rise</button>
+  <button role="tab" data-tab="scenario" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M3 21V3h9v4l9 4v10ZM6 7h3M6 11h3M6 15h3M14 12h1m3 0h1m-5 4h1m3 0h1"/></svg>Local Scenarios</button>
+  <button role="tab" data-tab="conf" aria-selected="false"><svg viewBox="0 0 24 24"><path d="m3 7 6-2 6 2 6-2v14l-6 2-6-2-6 2ZM9 12v7m6-5v7"/><path d="M12 14c2-3 3-4 3-6a3 3 0 0 0-6 0c0 2 1 3 3 6Z"/></svg>Mapping Confidence</button>
+  <button role="tab" data-tab="exposure" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-7 7-7s7 3 7 7M16 5a3.5 3.5 0 0 1 0 6m2 3c2 1 4 3 4 6"/></svg>People and Assets</button>
+  <button role="tab" data-tab="live" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M2 13h4l3-9 4 16 3-9h4"/><circle cx="21" cy="11" r="1.2"/></svg>Live Conditions</button>
+  <button role="tab" data-tab="proof" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v.5"/></svg>Methods and Checks</button>
+</nav>
+<div id="stage">
+  <svg id="ticks" aria-hidden="true"></svg><div id="maps"><div id="map"></div><div id="map2" hidden></div><div id="split" hidden role="slider" aria-label="Move the comparison line" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0"><b>Present high tide</b><i></i><b id="aft"></b></div>
+      <svg id="north" viewBox="0 0 40 56" role="img" aria-label="North arrow"><path d="M20 14 32 50 20 42Z" fill="#0b2f5c"/><path d="M20 14 8 50 20 42Z" fill="#fff"/><path d="M20 14 32 50 20 42 8 50Z" fill="none" stroke="#0b2f5c" stroke-width="1.6" stroke-linejoin="round"/><text x="20" y="11" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" stroke="#0b2f5c" stroke-width="3" paint-order="stroke">N</text></svg>
+      <div id="scale"><i></i><span></span></div>
+      <div id="legend"></div>
+      <p id="mark" hidden>Synthetic test data</p>
+    </div>
+  <div id="gauge"><b>Water level</b>
+    <div id="tube"><div id="fill"></div><div id="marks" aria-hidden="true"></div><input id="slider" type="range" min="0" step="1" aria-label="Water level above present high tide" orient="vertical"><output id="level" for="slider"></output></div></div>
+  <aside id="panel" hidden><button id="fold" aria-label="Close the panel">&times;</button><div id="inner">
+  <section data-for="level"><h2>Sea level rise</h2><p id="why"></p><div id="heads"></div><p class="note">These totals are the same cells that are coloured on the map. Tidal flats, creeks and lakes are drawn separately and are not counted as flooded land.</p><button id="play" class="act" aria-pressed="false">Play the rise</button></section>
+  <section data-for="scenario" hidden><h2>Local scenarios</h2><p class="note">IPCC AR6 projections at the Karachi tide gauge, above the 1995 to 2014 average.</p><nav class="seg" id="modes"><button data-mode="year" aria-pressed="true">By year</button><button data-mode="scenario" aria-pressed="false">By scenario</button></nav><div id="pick"></div><p id="why2" class="note"></p></section>
+  <section data-for="conf" hidden><h2>Mapping confidence</h2><p id="confnow"></p><ul class="keyed"><li><i style="background:#1f6fd1"></i><span><b>Likely flooded.</b> At least 80% chance the ground is below this water level.</span></li><li><i style="background:#f59f00"></i><span><b>Uncertain.</b> The elevation model cannot tell. Survey before deciding.</span></li><li><i style="background:#e9ecef"></i><span><b>Likely dry.</b> At least 80% chance it stays above.</span></li></ul><div id="confbar"></div><p class="note">The 80% rule follows NOAA. The doubt comes from elevation error, the tide level and the sea surface offset. It does not include future change.</p></section>
+  <section data-for="exposure" hidden><h2>People and assets</h2><label for="unit">Area</label><select id="unit"></select><p id="big"></p><p id="bigr" class="note"></p><svg id="chart" role="img" aria-label="Exposure at each water level"></svg><ul id="rows"></ul><h3 id="rankh"></h3><ol id="rank"></ol><details><summary>Flooded land by cover type</summary><ul id="lc"></ul></details><p class="note">Ranges run from land at least 80% likely to flood to land at least 20% likely.</p></section>
+  <section data-for="live" hidden><h2>Live conditions</h2><h3>Sea state now</h3><div id="sea">Loading</div><h3>Tropical cyclones</h3><div id="cyc">Loading</div><h3>Sea surface temperature</h3><label class="tick"><input type="checkbox" id="sst"> Show on the map</label><p class="note" id="sstnote"></p><p class="note" id="stamp"></p></section>
+  <section data-for="proof" hidden><h2>Can this map be trusted?</h2><div id="proof"></div></section>
+  </div></aside>
+  <footer><b id="ftitle"></b> <span id="src"></span></footer>
+</div>
+</main>
+<dialog id="out"><div class="row"><h2>Print-ready map</h2><a id="dl" download>Download PNG</a><button id="close">Close</button></div><p class="note">A4 landscape at 300 dpi. If the download does not start, right-click or long-press the picture to save it.</p><img id="shot" alt="Map layout ready for printing"></dialog>
+<dialog id="hello"><h2>Pakistan Sea Level Rise Viewer</h2><p>See which parts of the coast, from Jiwani to Sir Creek, lie below a chosen rise in the sea.</p>
+  <ul><li><b>Raise the water</b><span>Use the gauge from 0 to 5 m above today's high tide.</span></li><li><b>Pick a future</b><span>IPCC scenarios for Karachi, 2030 to 2100.</span></li><li><b>Check the confidence</b><span>See where the map is sure and where it is not.</span></li><li><b>Count what is exposed</b><span>People, buildings, roads and facilities in each tehsil.</span></li></ul>
+  <p class="note">A screening tool. It leaves out storm surge, waves, river floods, erosion, sinking land and narrow sea walls. Do not use it for design, navigation or evacuation.</p><button id="go">Get started</button></dialog>
+<p id="toast" role="status" hidden></p>
+<script src="vendor/maplibre-gl.js"></script><script src="vendor/pmtiles.js"></script><script src="app.js"></script><script src="live.js"></script>
+</body></html>

@@ -1,0 +1,162 @@
+{
+ "title": "Pakistan Sea Level Rise Viewer",
+ "mode": "real",
+ "bbox": [
+  61.5,
+  23.6,
+  69.35,
+  25.95
+ ],
+ "built": "2026-12-20",
+ "high_tide_above_msl_m": 1.047,
+ "likely": 0.8,
+ "unlikely": 0.2,
+ "landcover": {
+  "10": "Tree cover",
+  "20": "Shrubland",
+  "30": "Grassland",
+  "40": "Cropland",
+  "50": "Built-up",
+  "60": "Bare / sparse",
+  "70": "Snow and ice",
+  "80": "Tidal flats and inland water",
+  "90": "Herbaceous wetland",
+  "95": "Mangroves",
+  "100": "Moss and lichen"
+ },
+ "pop_breaks": [
+  1,
+  10,
+  50,
+  150
+ ],
+ "dem": "FABDEM V1-2 (Hawker et al. 2022)",
+ "short": "Sources: FABDEM V1-2, corrected on tidal ground; ESA WorldCover; JRC water history; WorldPop 2026; Google Open Buildings v3; OpenStreetMap; boundaries supplied with the project; IPCC AR6 / NASA; UHSLC tides.",
+ "flood_zoom": [
+  6,
+  12
+ ],
+ "photo": true,
+ "photo_zoom": [
+  6,
+  12
+ ],
+ "calibration": {
+  "cells": 1018218,
+  "blocks": 1668,
+  "bias_before": 1.3487679407000541,
+  "spread_before": 0.4202543911933899,
+  "rmse_before": 1.4574685377923553,
+  "bias_after_cv": -0.005216296194423764,
+  "spread_after_cv": 0.26257807014202394,
+  "rmse_after_cv": 0.36276261928783277,
+  "spread_within_block": 0.17452815385162823,
+  "sigma_flats": 0.470740605803843,
+  "sigma_mangrove": 0.5582084896815608,
+  "corrected_km2": 5979.0015,
+  "mangrove_median_above_msl": 0.44621971249580383,
+  "mangrove_share_msl_to_hat": 0.9434310780371551
+ },
+ "crosscheck": {
+  "levels": [
+   {
+    "level_m": 0.0,
+    "area_main_km2": 1626.1938,
+    "area_deltadtm_km2": 1823.8833,
+    "overlap": 0.8564,
+    "people_main": 45117.5733,
+    "people_deltadtm": 35287.929,
+    "likely_flooded_agree": 0.9878,
+    "likely_dry_agree": 0.9985
+   },
+   {
+    "level_m": 0.5,
+    "area_main_km2": 1938.8619,
+    "area_deltadtm_km2": 2124.2016,
+    "overlap": 0.8826,
+    "people_main": 71951.2438,
+    "people_deltadtm": 57354.4192,
+    "likely_flooded_agree": 0.997,
+    "likely_dry_agree": 0.9986
+   },
+   {
+    "level_m": 1.0,
+    "area_main_km2": 2480.0625,
+    "area_deltadtm_km2": 2789.307,
+    "overlap": 0.8553,
+    "people_main": 139211.7667,
+    "people_deltadtm": 145494.3651,
+    "likely_flooded_agree": 0.9972,
+    "likely_dry_agree": 0.9984
+   },
+   {
+    "level_m": 2.0,
+    "area_main_km2": 4347.2574,
+    "area_deltadtm_km2": 4874.3631,
+    "overlap": 0.8735,
+    "people_main": 763359.6373,
+    "people_deltadtm": 704064.8863,
+    "likely_flooded_agree": 0.9989,
+    "likely_dry_agree": 0.9979
+   },
+   {
+    "level_m": 3.0,
+    "area_main_km2": 6445.3032,
+    "area_deltadtm_km2": 6879.2472,
+    "overlap": 0.9237,
+    "people_main": 1890159.1336,
+    "people_deltadtm": 2295046.9647,
+    "likely_flooded_agree": 0.9993,
+    "likely_dry_agree": 0.998
+   }
+  ],
+  "dry_land": {
+   "median_m": 0.17,
+   "rmse_m": 0.5160176370098456,
+   "spread_68_m": 0.225,
+   "cells": 18998903
+  },
+  "left_out_km2": 262.6,
+  "fabdem": {
+   "cells": 1018218,
+   "blocks": 1668,
+   "bias_before": 1.3487679407000541,
+   "spread_before": 0.4202543911933899,
+   "rmse_before": 1.4574685377923553,
+   "bias_after_cv": -0.005216296194423764,
+   "spread_after_cv": 0.26257807014202394,
+   "rmse_after_cv": 0.36276261928783277,
+   "spread_within_block": 0.17452815385162823,
+   "sigma_flats": 0.470740605803843,
+   "sigma_mangrove": 0.5582084896815608,
+   "corrected_km2": 5979.0015,
+   "mangrove_median_above_msl": 0.44621971249580383,
+   "mangrove_share_msl_to_hat": 0.9434310780371551
+  },
+  "deltadtm": {
+   "cells": 1132190,
+   "blocks": 1852,
+   "bias_before": 1.2872233077883721,
+   "spread_before": 0.4192037409096956,
+   "rmse_before": 1.3235455585586655,
+   "bias_after_cv": -0.009226675206241097,
+   "spread_after_cv": 0.28341444073791544,
+   "rmse_after_cv": 0.35459914406527937,
+   "spread_within_block": 0.21725372736155996,
+   "sigma_flats": 0.46447879711761736,
+   "sigma_mangrove": 0.5529381095311019,
+   "corrected_km2": 6056.0028,
+   "mangrove_median_above_msl": 0.2723478078842163,
+   "mangrove_share_msl_to_hat": 0.9756653161579115
+  }
+ },
+ "agreement": {
+  "worst": 0.0022,
+  "outside_polygons_km2": 919.1
+ },
+ "checks": {
+  "passed": 23,
+  "total": 23
+ },
+ "sources": "Elevation: FABDEM V1-2 (Hawker et al. 2022), corrected on tidal ground. Water and land cover: ESA WorldCover 2021, JRC Global Surface Water. Population: WorldPop R2025A 2026. Buildings: Google Open Buildings v3. Roads and facilities: OpenStreetMap contributors. Boundaries: Pakistan tehsil boundaries supplied with the project. Scenarios: IPCC AR6 / NASA. Tides: UHSLC station 147."
+}
