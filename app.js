@@ -134,7 +134,7 @@ function showLevel(L) {
 }
 const redraw = () => { map.__ok = false; front = "fa"; busy = false; want = null; map.once("style.load", ready); map.setStyle(style(level), { diff: false }); if (map2) map2.setStyle(style(0), { diff: false }); legend(); foot(); };
 
-function ready() { map.__ok = true; map.setFilter("unit", ["==", ["get", "unit_id"], unit]); if (want !== null) showLevel(want); }       // a level picked while the style was loading is drawn now
+function ready() { map.__ok = true; hash(); map.setFilter("unit", ["==", ["get", "unit_id"], unit]); if (want !== null) showLevel(want); }       // a level picked while the style was loading is drawn now
 
 /* ---- panel ---- */
 const row = (s, y) => SC.find(r => r.ssp === s.replace(" low confidence", "") && r.confidence === (/low/.test(s) ? "low" : "medium") && r.year === y);
@@ -197,7 +197,7 @@ function pickUnit(u, go) {
 const home = () => { const b = M.bbox; map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: pad() }); };
 const pad = () => innerWidth > 860 ? { left: 90, right: 30, top: 40, bottom: 60 } : { left: 56, right: 12, top: 30, bottom: 40 };
 function chart() {
-  const el = $("chart"), W = el.clientWidth || 330, H = 130, s = g(metric), m = { l: 46, r: 8, t: 10, b: 24 }; if (!s) return; const top = Math.max(...s.hi, ...s.v, 1e-9), n = s.v.length - 1;
+  const el = $("chart"), W = Math.floor(el.getBoundingClientRect().width), H = 130, s = g(metric), m = { l: 46, r: 16, t: 10, b: 24 }; if (!s || W < 60) return; if (W === chart.w && s === chart.s && ix() === chart.i) return; chart.w = W; chart.s = s; chart.i = ix(); const top = Math.max(...s.hi, ...s.v, 1e-9), n = s.v.length - 1;
   const x = i => m.l + i / n * (W - m.l - m.r), y = v => H - m.b - v / top * (H - m.t - m.b), path = a => a.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join("");
   const k = v => v >= 1e6 ? (v / 1e6).toFixed(1) + "M" : v >= 1e4 ? Math.round(v / 1e3) + "k" : NF.format(v < 10 ? +v.toFixed(1) : Math.round(v)), i = ix();
   el.setAttribute("viewBox", `0 0 ${W} ${H}`);
@@ -217,7 +217,8 @@ function legendBlocks() {                 // areas come from the statistics file
 }
 const KM = v => v === undefined ? "" : NF.format(v > 0 && v < 10 ? +v.toFixed(1) : Math.round(v));
 function legend() {
-  $("legend").innerHTML = legendBlocks().map(([t, r], j) => `<h3>${t}${j ? "" : "<small>km²</small>"}</h3><ul>${r.map(([c, n, v]) => c ? `<li><i style="background:${c}"></i>${n}<em>${KM(v)}</em></li>` : `<li class="sum"><span>${n}</span><em>${KM(v)}</em></li>`).join("")}</ul>`).join("") + `<p>Areas: ${esc(unit ? ST.units[unit] + " tehsil" : "whole coast")}.${on.buildings && !M.share && map && map.getZoom() < 13 ? " Zoom in to see buildings." : ""}</p>` + (on.facilities || on.roads ? `<p>${on.facilities && on.roads ? "Facilities and roads" : on.roads ? "Roads" : "Facilities"}: red floods at this level.${on.facilities ? " H hospital, C clinic, S school, K college, U university, P port." : ""}</p>` : "");
+  const B = legendBlocks(); $("legt").innerHTML = B.length ? `${B[0][0]} <small>km²</small>` : "Legend"; $("legend").hidden = !B.length || $("legb").getAttribute("aria-pressed") === "false";
+  $("legbody").innerHTML = B.map(([t, r], j) => `${j ? `<h3>${t}</h3>` : ""}<ul>${r.map(([c, n, v]) => c ? `<li><i style="background:${c}"></i>${n}<em>${KM(v)}</em></li>` : `<li class="sum"><span>${n}</span><em>${KM(v)}</em></li>`).join("")}</ul>`).join("") + `<p>Areas: ${esc(unit ? ST.units[unit] + " tehsil" : "whole coast")}.${on.buildings && !M.share && map && map.getZoom() < 13 ? " Zoom in to see buildings." : ""}</p>` + (on.facilities || on.roads ? `<p>${on.facilities && on.roads ? "Facilities and roads" : on.roads ? "Roads" : "Facilities"}: red floods at this level.${on.facilities ? " H hospital, C clinic, S school, K college, U university, P port." : ""}</p>` : ""); cards.fit?.();
 }
 const STEPS = [2, 1, .5, .25, .2, .1, .05, .02, .01, .005, .002, .001];
 const deg = (v, ax, st) => `${Math.abs(v).toFixed(st >= 1 ? 0 : st >= .1 && st !== .25 ? 1 : st >= .01 ? 2 : 3)}°${ax === "x" ? (v < 0 ? "W" : "E") : v < 0 ? "S" : "N"}`;
@@ -230,15 +231,17 @@ function tickList(m, W, H) {
 }
 function frame() {
   const c = $("map"), W = c.clientWidth, H = c.clientHeight, f = $("stage").querySelector("footer").offsetHeight, G = $("gauge").offsetWidth; if (!W) return;
+  const o = c.getBoundingClientRect(), keep = [...document.querySelectorAll("#scale,#legend,#panel,#north,#toast,.maplibregl-ctrl-bottom-right,#split")].filter(e => !e.hidden && e.offsetWidth).map(e => { const r = e.getBoundingClientRect(); return [r.left - o.left - 6, r.top - o.top - 6, r.right - o.left + 6, r.bottom - o.top + 6]; });
+  const free = (x0, y0, x1, y1) => !keep.some(([a, b, cc, d]) => x0 < cc && x1 > a && y0 < d && y1 > b), half = t => t.length * 3.6 + 4;     // a label is drawn only where nothing else sits
   $("ticks").innerHTML = `<g fill="#fff" stroke="#0a2236" stroke-width="3" paint-order="stroke" stroke-linejoin="round">` + tickList(map, W, H).map(([ax, p, t]) => ax === "x"
-    ? p < G + 24 || p > W - 24 ? "" : [[0, 7, 19], [H - f, -7, -11]].map(([y, d, o]) => `<path d="M${p} ${y}v${d}" stroke="#fff" stroke-width="2"/><text x="${p}" y="${y + o}" text-anchor="middle">${t}</text>`).join("")
-    : p < 40 || p > H - f - 30 ? "" : [[G, 7, 20], [W, -7, -11]].map(([x, d, o]) => `<path d="M${x} ${p}h${d}" stroke="#fff" stroke-width="2"/><text transform="translate(${x + o} ${p})rotate(-90)" text-anchor="middle">${t}</text>`).join("")).join("") + "</g>";
+    ? p < G + 24 || p > W - 24 ? "" : [[0, 7, 19], [H - f, -7, -11]].filter(([y, , oo]) => free(p - half(t), Math.min(y, y + oo - 12), p + half(t), Math.max(y, y + oo + 3))).map(([y, d, oo]) => `<path d="M${p} ${y}v${d}" stroke="#fff" stroke-width="2"/><text x="${p}" y="${y + oo}" text-anchor="middle">${t}</text>`).join("")
+    : p < 40 || p > H - f - 30 ? "" : [[G, 7, 20], [W, -7, -11]].filter(([x, , oo]) => free(Math.min(x, x + oo - 10), p - half(t), Math.max(x, x + oo + 4), p + half(t))).map(([x, d, oo]) => `<path d="M${x} ${p}h${d}" stroke="#fff" stroke-width="2"/><text transform="translate(${x + oo} ${p})rotate(-90)" text-anchor="middle">${t}</text>`).join("")).join("") + "</g>";
   const [px, km] = bar(map, W, H); $("scale").firstChild.style.width = px + "px"; $("scale").lastChild.innerHTML = `<b>0</b><b>${km / 2}</b><b>${km} km</b>`;
   const z = map.getZoom() >= 13; if (z !== frame.z) { frame.z = z; legend(); }
 }
 function bar(m, W, H) { const a = m.unproject([0, H / 2]), b = m.unproject([100, H / 2]), km = a.distanceTo(b) / 1000; const n = [.1, .2, .5, 1, 2, 5, 10, 20, 50, 100].filter(v => v / km * 100 <= Math.min(170, W / 3)).pop() || .1; return [n / km * 100, n]; }
 const titleText = () => `${M.mode === "synthetic" ? "Synthetic test coast" : "Coast of Pakistan"}: ${on.confidence ? "mapping confidence" : "flooding"} at ${level.toFixed(1)} m above present high tide`;
-function foot() { if (!M) return; $("ftitle").textContent = titleText() + "."; $("src").textContent = `${M.short || M.sources} ${BASES[baseId][2]} Built ${M.built}. Screening level only, not for design, navigation or evacuation.`; }
+function foot() { if (!M) return; $("ftitle").textContent = titleText() + "."; $("ftitle").title = $("ftitle").textContent; $("credit").textContent = BASES[baseId][2] || "No background imagery."; $("src").textContent = `${M.short || M.sources} Built ${M.built}. Screening level only, not for design, navigation or evacuation.`; }
 
 /* ---- compare ---- */
 let cut = .5;
@@ -252,7 +255,7 @@ function compare() {
 async function info(e) {
   if (map.getSource("places") === undefined) return; const pop = new maplibregl.Popup({ maxWidth: "300px" }).setLngLat(e.lngLat).setHTML("Reading").addTo(map), { lng, lat } = e.lngLat, n = 2 ** zmax;
   const fx = (lng + 180) / 360 * n, fy = (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * n, i = (Math.floor(fy % 1 * 256) * 256 + Math.floor(fx % 1 * 256)) * 4;
-  const [a, b] = await Promise.all(["flood", "population"].map(k => pixels(k, zmax, Math.floor(fx), Math.floor(fy)))); if (!a || !a[i + 3]) return pop.setHTML("Outside the study area.");
+  const [a, b] = await Promise.all(["flood", "population"].map(k => pixels(k, zmax, Math.floor(fx), Math.floor(fy)))); if (!a || !a[i + 3]) { pop.remove(); return say("Outside the study area. Click on the coast between Jiwani and Sir Creek."); }
   const p = decode(a, i); if (p.sea) return pop.setHTML("<h3>Present sea or tidal channel</h3>");
   const F = map.queryRenderedFeatures([[e.point.x - 4, e.point.y - 4], [e.point.x + 4, e.point.y + 4]], { layers: ["facilities", "buildings"].filter(l => map.getLayer(l)) })[0], U = map.queryRenderedFeatures(e.point, { layers: ["unitfill"] })[0]?.properties;
   const fl = v => v > ST.levels.at(-1) ? `Not by ${ST.levels.at(-1)} m` : `${(+v).toFixed(1)} m`, d = [["Ground above high tide", a[i] >= 254 ? "Over 9 m" : `${p.z.toFixed(1)} m`]];
@@ -306,11 +309,61 @@ function lookup(t) {
 let found = [], pin;
 function showHits() { const t = $("q").value; found = lookup(t); $("hits").hidden = t.trim().length < 2; $("hits").innerHTML = found.map((h, i) => `<li><button type="button" data-i="${i}"><span>${esc(h.n)}</span><small>${esc(h.k)}</small></button></li>`).join("") || `<li><p>No match on the coast. Try another spelling, or type lat, lon.</p></li>`; }
 function goTo(h) { if (!h) return; $("hits").hidden = true; $("q").value = h.n; pin?.remove(); pin = null; if (h.u) return pickUnit(h.u, true); pin = new maplibregl.Marker({ color: "#d9480f" }).setLngLat(h.p).addTo(map); map.flyTo({ center: h.p, zoom: h.z }); }
-function say(t) { const e = $("toast"); e.textContent = t; e.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => e.hidden = true, 3200); }
+function say(t) { const e = $("toast"); e.textContent = t; e.hidden = false; e.onclick = () => e.hidden = true; clearTimeout(say.t); say.t = setTimeout(() => e.hidden = true, 3500); }
+
+/* ---- floating cards: dragged by the header, kept inside the free map area, remembered per browser ---- */
+const cards = {
+  sheet: () => matchMedia("(max-width: 699px)").matches,
+  z: 6,
+  area() { const st = $("stage"), f = st.querySelector("footer").offsetHeight; return { l: $("gauge").offsetWidth + 8, t: 8, r: st.clientWidth - 8, b: st.clientHeight - f - 8 }; },
+  get(k) { try { return JSON.parse(localStorage.getItem("slr-pos-" + k)); } catch { return null; } },
+  set(k, v) { try { v ? localStorage.setItem("slr-pos-" + k, JSON.stringify(v)) : localStorage.removeItem("slr-pos-" + k); } catch { } },
+  put(el, x, y) {                          // keep the whole card inside the map area; a tall card scrolls instead of running under the footer
+    const a = this.area(), w = el.offsetWidth; el.style.right = el.style.bottom = "auto";
+    x = Math.round(Math.max(a.l, Math.min(x, a.r - w))); y = Math.round(Math.max(a.t, Math.min(y, a.b - 120)));
+    el.style.maxHeight = Math.max(120, a.b - y) + "px"; y = Math.round(Math.max(a.t, Math.min(y, a.b - el.offsetHeight)));
+    el.style.left = x + "px"; el.style.top = y + "px"; el.style.maxHeight = Math.max(120, a.b - y) + "px";
+  },
+  reset(el) { delete el.dataset.moved; el.style.left = el.style.top = el.style.right = el.style.bottom = el.style.maxHeight = ""; this.set(el.id, null); },
+  later() { cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(() => { this.fit(); frame(); }); },     // after the card's content has settled
+  front(el) { if (+el.style.zIndex !== this.z) el.style.zIndex = ++this.z; },
+  hit(p, q) { const a = p.getBoundingClientRect(), b = q.getBoundingClientRect(); return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top; },
+  fit() {
+    const st = $("stage"); if (!st) return; st.style.setProperty("--fh", st.querySelector("footer").offsetHeight + "px");
+    for (const el of [$("panel"), $("legend")]) if (el.dataset.moved && !el.hidden && !(el.id === "panel" && this.sheet())) this.put(el, el.offsetLeft, el.offsetTop);
+    const lg = $("legend"), pn = $("panel");     // the docked legend gives way to the card: it folds to its header rather than cover it
+    if (!lg.dataset.moved && !lg.dataset.user && !lg.hidden && !pn.hidden) { if (!lg.classList.contains("shut") && this.hit(lg, pn)) this.shut(true, false); }
+    const sc = $("scale"); st.classList.remove("scale-top"); if (!pn.hidden && !this.sheet() && this.hit(sc, pn)) { st.classList.add("scale-top"); if (this.hit(sc, pn) || this.hit(sc, lg)) st.classList.remove("scale-top"); }   // the scale bar moves to the top right while a card covers its corner
+  },
+  shut(v, user) { const lg = $("legend"); lg.classList.toggle("shut", v); $("legc").setAttribute("aria-expanded", !v); $("legc").setAttribute("aria-label", v ? "Expand the legend" : "Collapse the legend"); if (user) { lg.dataset.user = 1; try { localStorage.setItem("slr-legend-shut", v ? 1 : 0); } catch { } } if (lg.dataset.moved) this.put(lg, lg.offsetLeft, lg.offsetTop); },
+  drag(el, grip) {
+    const p = this.get(el.id); if (p && !(el.id === "panel" && this.sheet())) { el.dataset.moved = 1; requestAnimationFrame(() => this.put(el, p[0], p[1])); }
+    el.addEventListener("pointerdown", () => this.front(el), true);
+    grip.addEventListener("pointerdown", e => {
+      if ((el.id === "panel" && this.sheet()) || e.button > 0 || e.target.closest("button,select,input,a,summary,svg#chart")) return;
+      e.preventDefault(); e.stopPropagation(); const x0 = el.offsetLeft, y0 = el.offsetTop, cx = e.clientX, cy = e.clientY; let moved = false;
+      try { grip.setPointerCapture(e.pointerId); } catch { } el.classList.add("dragging");
+      const mv = q => { if (!moved && Math.hypot(q.clientX - cx, q.clientY - cy) < 3) return; moved = true; this.put(el, x0 + q.clientX - cx, y0 + q.clientY - cy); frame(); };
+      const up = () => { grip.removeEventListener("pointermove", mv); grip.removeEventListener("pointerup", up); grip.removeEventListener("pointercancel", up); el.classList.remove("dragging"); if (moved) { el.dataset.moved = 1; this.set(el.id, [el.offsetLeft, el.offsetTop]); } };
+      grip.addEventListener("pointermove", mv); grip.addEventListener("pointerup", up); grip.addEventListener("pointercancel", up);
+    });
+    grip.addEventListener("dblclick", e => { if (e.target.closest("button")) return; this.reset(el); this.fit(); frame(); });
+  },
+  init() {
+    this.drag($("panel"), $("panel").querySelector(".grip")); this.drag($("legend"), $("legend").querySelector(".grip"));
+    let s = null; try { s = localStorage.getItem("slr-legend-shut"); } catch { } if (s !== null) $("legend").dataset.user = 1;
+    this.shut(s === null ? innerWidth < 1100 || innerHeight < 700 : s === "1", false);    // folded by default on small screens
+    $("legc").onclick = () => this.shut(!$("legend").classList.contains("shut"), true);
+    new ResizeObserver(() => { this.fit(); }).observe($("stage").querySelector("footer"));
+    new ResizeObserver(() => { this.fit(); }).observe($("stage"));
+    const ro = new ResizeObserver(() => this.later()); ro.observe($("panel")); ro.observe($("legend"));
+    matchMedia("(max-width: 699px)").addEventListener?.("change", () => { const pn = $("panel"); if (this.sheet()) { pn.style.maxHeight = ""; } else if (pn.dataset.moved) { const p = this.get("panel"); if (p) this.put(pn, p[0], p[1]); } $("stage").classList.toggle("sheet", !pn.hidden && this.sheet()); });
+  }
+};
 
 /* ---- the view lives in the address, so a link brings back the same map ---- */
 const inner = window.self !== window.top;
-function hash() { if (!map?.__ok || inner) return; const c = map.getCenter(); try { history.replaceState(null, "", `#${map.getZoom().toFixed(2)}/${c.lat.toFixed(4)}/${c.lng.toFixed(4)}/${level.toFixed(1)}/${tab}`); } catch { } }
+function hash() { if (!map || inner) return; const c = map.getCenter(); try { history.replaceState(null, "", `#${map.getZoom().toFixed(2)}/${c.lat.toFixed(4)}/${c.lng.toFixed(4)}/${level.toFixed(1)}/${tab}`); } catch { } }
 
 /* ---- why to believe it: measured checks, read from the files the pipeline wrote ---- */
 function proof() {
@@ -360,13 +413,17 @@ async function start() {
   if (inner) $("share").hidden = true; $("share").onclick = async () => { hash(); try { await navigator.clipboard.writeText(location.href); say("Link copied. It opens this same view."); } catch { say("Copy the address bar: it opens this same view."); } };
   const sp = $("split"); sp.onpointerdown = e => { sp.setPointerCapture(e.pointerId); sp.onpointermove = q => { const r = $("maps").getBoundingClientRect(); cut = Math.min(.97, Math.max(.03, (q.clientX - r.left) / r.width)); place(); }; }; sp.onpointerup = () => sp.onpointermove = null; sp.onkeydown = e => { if (/Left|Right/.test(e.key)) { cut = Math.min(.97, Math.max(.03, cut + (e.key === "ArrowLeft" ? -.03 : .03))); place(); } };
   function show(t) {
-    if (![...$("rail").children].some(q => q.dataset.tab === t)) return; tab = t; for (const q of $("rail").children) q.setAttribute("aria-selected", q.dataset.tab === t); document.querySelectorAll("#inner section").forEach(q => q.hidden = q.dataset.for !== t); $("inner").scrollTop = 0; fold(false);
+    if (![...$("rail").children].some(q => q.dataset.tab === t)) return; tab = t; for (const q of $("rail").children) q.setAttribute("aria-selected", q.dataset.tab === t); document.querySelectorAll("#inner section").forEach(q => q.hidden = q.dataset.for !== t); $("ptitle").textContent = document.querySelector(`#inner section[data-for="${t}"] h2`)?.textContent || ""; $("inner").scrollTop = 0; fold(false);
     const c = t === "conf"; if (c !== on.confidence && (c || !on.flood)) { water(c ? "confidence" : "flood"); redraw(); }
     if (t === "scenario") { if (mode === "level") mode = "year"; modes(); useScenario(); } if (t === "exposure") chart(); if (t === "live") window.loadLive?.(); hash();
   }
-  const fold = v => { $("panel").hidden = v; };
+  const fold = v => { $("panel").hidden = v; $("stage").classList.toggle("sheet", !v && cards.sheet()); cards.later(); };
   $("rail").onclick = e => { const t = e.target.closest("[data-tab]")?.dataset.tab; if (t) t === tab && !$("panel").hidden ? fold(true) : show(t); }; $("fold").onclick = () => fold(true);
-  $("legb").onclick = e => { const v = $("legend").hidden; $("legend").hidden = !v; e.currentTarget.setAttribute("aria-pressed", v); };
+  $("legb").onclick = e => { const v = $("legend").hidden; $("legend").hidden = !v; e.currentTarget.setAttribute("aria-pressed", v); cards.later(); };
+  const ph = () => $("q").placeholder = innerWidth < 500 ? "Town or tehsil" : "Enter a town or tehsil"; ph(); addEventListener("resize", ph);
+  $("srcb").onclick = e => { const v = $("src").hidden; $("src").hidden = !v; e.currentTarget.setAttribute("aria-expanded", v); e.currentTarget.textContent = v ? "Hide sources" : "Sources"; };
+  cards.init(); fold($("panel").hidden);
+  window.addEventListener("hashchange", () => { const q = location.hash.slice(1).split("/"); if (q.length < 4 || !q.slice(0, 4).every(v => isFinite(v) && v !== "")) return; if (q[4] && q[4] !== tab) show(q[4]); if (Math.abs(+q[3] - level) > .04) { mode = "level"; setLevel(+q[3]); } const c = map.getCenter(); if (Math.abs(c.lat - q[1]) > 1e-3 || Math.abs(c.lng - q[2]) > 1e-3 || Math.abs(map.getZoom() - q[0]) > .01) map.jumpTo({ center: [+q[2], +q[1]], zoom: +q[0] }); });
   new ResizeObserver(() => ST && chart()).observe($("chart")); setLevel(level);
   let seen = ok; try { seen ||= localStorage.getItem("slr-seen"); } catch { } if (!seen) $("hello").showModal(); $("go").onclick = () => { $("hello").close(); try { localStorage.setItem("slr-seen", 1); } catch { } };
 }
